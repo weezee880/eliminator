@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>THE ELIMINATOR — TRS-80</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="gameCanvas" width="640" height="400"></canvas>
+<div id="controls">
+  ← → &nbsp;THRUST &nbsp;|&nbsp; ↑ ↓ &nbsp;ALTITUDE &nbsp;|&nbsp;
+  SPACE &nbsp;FIRE &nbsp;|&nbsp; D &nbsp;DISRUPTOR CHARGE (3/game) &nbsp;|&nbsp;
+  H &nbsp;HYPERSPACE &nbsp;|&nbsp; ENTER &nbsp;START
+</div>
+
+<!-- Load order matters — each file uses globals from the ones before it -->
+<script src="js/constants.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/world.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/render.js"></script>
+<script src="js/game.js"></script>
+
+</body>
+</html>
