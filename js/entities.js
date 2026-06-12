@@ -14,26 +14,34 @@ var player;
 function createPlayer() {
   player = {
     wx:     WW / 2,
-    gy:     GROUND - 120,   // centre-y in game-area coords
-    vx:     0,
+    gy:     GROUND - 120,
+    vx:     2,              // start moving right
     vy:     0,
-    facing: 1,              //  1 = right,  -1 = left
+    facing: 1,
     w:      28,
     h:      10,
-    inv:    120             // invincibility frames after spawn
+    inv:    120
   };
 }
 
+var MIN_SPEED = 1.8;   // minimum forward speed
+
 function updatePlayer() {
-  var ACCEL = 0.38, MAXVX = 5.5, MAXVY = 4.0, FRIC = 0.86;
+  var ACCEL = 0.42, MAXVX = 6.0, MAXVY = 4.0, FRIC = 0.88;
 
   if (KEYS['ArrowLeft'])  { player.vx -= ACCEL; player.facing = -1; }
   if (KEYS['ArrowRight']) { player.vx += ACCEL; player.facing =  1; }
   if (KEYS['ArrowUp'])    { player.vy -= ACCEL; }
   if (KEYS['ArrowDown'])  { player.vy += ACCEL; }
 
-  if (!KEYS['ArrowLeft']  && !KEYS['ArrowRight']) player.vx *= FRIC;
-  if (!KEYS['ArrowUp']    && !KEYS['ArrowDown'])  player.vy *= FRIC;
+  // Apply friction only when not thrusting horizontally
+  if (!KEYS['ArrowLeft'] && !KEYS['ArrowRight']) player.vx *= FRIC;
+  if (!KEYS['ArrowUp']   && !KEYS['ArrowDown'])  player.vy *= FRIC;
+
+  // Continuous forward movement — always push toward minimum speed
+  if (player.vx * player.facing < MIN_SPEED) {
+    player.vx += player.facing * 0.20;
+  }
 
   player.vx = clamp(player.vx, -MAXVX, MAXVX);
   player.vy = clamp(player.vy, -MAXVY, MAXVY);
@@ -74,6 +82,26 @@ function updateBullets() {
   }
 }
 
+// ── Tower energizer pickup ─────────────────────────────────────────────────────
+// Returns { pts, recharged } — call each frame during playing state
+function collectTowerEnergizers() {
+  var pts = 0, recharged = 0;
+  if (player.inv > 0) return { pts: 0, recharged: 0 };
+  for (var i = 0; i < towers.length; i++) {
+    var t = towers[i];
+    if (!t.en.alive) continue;
+    if (Math.abs(wdx(t.wx, player.wx)) < 22 &&
+        Math.abs(enRestY(t) - player.gy) < 26) {
+      t.en.alive = false;
+      pts += 150;
+      recharged++;
+      SND.catch_();
+      spawnBurst(t.wx, enRestY(t), C_YELLOW, 12);
+    }
+  }
+  return { pts: pts, recharged: recharged };
+}
+
 // ── Enemies ───────────────────────────────────────────────────────────────────
 var enemies = [];
 
@@ -95,7 +123,7 @@ function spawnWave(wave) {
       vx: 0, vy: 0,
       w: 20, h: 12,
       target: t,
-      state: 'seek',    // seek | ascend | pulsate | swarm
+      state: 'seek',
       frame: 0, ftick: 0,
       hp: 1, pts: 150
     });
@@ -148,7 +176,6 @@ function _updateDis(e, wave) {
 
   if (e.state === 'seek') {
     var t = e.target;
-    // Retarget if energizer gone or already claimed by another carrier
     if (!t.en.alive && !t.en.falling) {
       var avail = towers.filter(function(tw) { return tw.en.alive && !tw.en.carrier; });
       if (avail.length === 0) { e.state = 'swarm'; return; }
@@ -161,12 +188,10 @@ function _updateDis(e, wave) {
       e.target = avail2[Math.floor(Math.random() * avail2.length)];
       return;
     }
-    // Move toward energizer
     var tx = t.wx, ty = enRestY(t);
     var dx = wdx(tx, e.wx), dy = ty - e.gy;
     var dist = Math.sqrt(dx * dx + dy * dy);
     if (dist < 10) {
-      // Grab
       if (t.en.alive && !t.en.carrier) {
         t.en.alive   = false;
         t.en.carrier = e;
@@ -183,7 +208,6 @@ function _updateDis(e, wave) {
 
   } else if (e.state === 'ascend') {
     e.gy -= spd * 0.9;
-    // Pulsate if it reaches the ceiling
     if (e.gy < CEIL + e.h / 2 + 4) {
       if (e.target) { e.target.en.carrier = null; }
       e.state = 'pulsate';
@@ -255,7 +279,6 @@ function spawnTracers(wx_, gy_) {
 }
 
 function releaseEnergizer(e) {
-  // Called when a 'dis' in 'ascend' state is destroyed
   if (e.state === 'ascend' && e.target) {
     var t = e.target;
     t.en.carrier = null;
@@ -266,7 +289,6 @@ function releaseEnergizer(e) {
 }
 
 // ── Falling energizers ────────────────────────────────────────────────────────
-// Returns points scored (0 if nothing happened)
 function updateFallingEnergizers() {
   var pts = 0;
   for (var i = 0; i < towers.length; i++) {
@@ -277,7 +299,6 @@ function updateFallingEnergizers() {
     en.fvy = Math.min(en.fvy + 0.28, 5.5);
     en.fy  = Math.min(en.fy + en.fvy, enRestY(t));
 
-    // Player catches it
     if (player.inv === 0 &&
         Math.abs(wdx(t.wx, player.wx)) < 24 &&
         Math.abs(en.fy - player.gy)    < 24) {
@@ -288,7 +309,6 @@ function updateFallingEnergizers() {
       continue;
     }
 
-    // Lands back on tower
     if (en.fy >= enRestY(t)) {
       en.alive = true; en.falling = false; en.fy = 0; en.fvy = 0;
       pts += 250;
@@ -331,7 +351,6 @@ function updateParticles() {
 }
 
 // ── Collision checks ──────────────────────────────────────────────────────────
-// Returns total score earned from bullet-enemy hits
 function doBulletEnemyCollisions(onKill) {
   for (var bi = bullets.length - 1; bi >= 0; bi--) {
     var b = bullets[bi];
@@ -355,7 +374,6 @@ function doBulletEnemyCollisions(onKill) {
   }
 }
 
-// Returns true if player is touching an enemy
 function playerTouchingEnemy() {
   if (player.inv > 0) return false;
   for (var i = 0; i < enemies.length; i++) {

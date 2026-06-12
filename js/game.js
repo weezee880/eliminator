@@ -1,10 +1,11 @@
 // ── Game state ────────────────────────────────────────────────────────────────
-var gs         = 'title';   // title | wave-intro | playing | dead | gameover
+var gs         = 'title';
 var score      = 0;
 var hiScore    = 0;
 var lives      = 3;
 var wave       = 1;
 var disChrg    = 3;
+var MAX_DISCHRG = 5;    // cap for disruptor charges
 var introTimer = 0;
 var deadTimer  = 0;
 var flashTimer = 0;
@@ -14,7 +15,7 @@ var got50k     = false;
 function startGame() {
   score = 0; lives = 3; wave = 1; disChrg = 3;
   flashTimer = 0; allEnLost = false; got50k = false;
-  clearJust();   // discard any queued key presses
+  clearJust();
 
   genWorld();
   createPlayer();
@@ -75,11 +76,18 @@ function update() {
 
   updateBullets();
 
-  // Special actions (single-press)
+  // Abilities (single-press)
   if (popKey('d') || popKey('D')) {
     if (disChrg > 0) { disChrg--; fireDisruptor(); }
   }
   if (popKey('h') || popKey('H')) { fireHyperspace(); }
+
+  // Collect energizers directly from towers — restores disruptor charge
+  var pickup = collectTowerEnergizers();
+  if (pickup.pts > 0) {
+    addScore(pickup.pts);
+    disChrg = Math.min(disChrg + pickup.recharged, MAX_DISCHRG);
+  }
 
   // Bullet vs enemy
   doBulletEnemyCollisions(function(e, ei) {
@@ -91,10 +99,8 @@ function update() {
     addScore(e.pts);
   });
 
-  // Enemies move
   updateEnemies(wave);
 
-  // Falling energizers
   var enPts = updateFallingEnergizers();
   if (enPts > 0) addScore(enPts);
 
@@ -114,7 +120,6 @@ function update() {
     }
   }
 
-  // Player hit
   if (playerTouchingEnemy()) {
     SND.die();
     spawnBurst(player.wx, player.gy, C_YELLOW, 24);
@@ -126,14 +131,12 @@ function update() {
 
   updateParticles();
 
-  // Milestone: extra life at 50 000
   if (!got50k && score >= 50000) {
     got50k = true;
     lives++;
     SND.wave();
   }
 
-  // Wave cleared
   if (enemies.length === 0) {
     wave++;
     SND.wave();
@@ -162,7 +165,7 @@ function fireDisruptor() {
 function fireHyperspace() {
   player.wx  = Math.floor(Math.random() * WW);
   player.gy  = 80 + Math.random() * (GROUND - 200);
-  player.vx  = 0;
+  player.vx  = player.facing * MIN_SPEED;  // maintain direction after jump
   player.vy  = 0;
   player.inv = 60;
   camX       = wrapX(player.wx - SW / 2);
