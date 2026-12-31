@@ -354,14 +354,15 @@ function renderTitle() {
 
   var tips = [
     'ENERGIZER LANDS BACK: 250 PTS    YOU CATCH IT: 500 PTS',
-    'DISRUPTOR CHARGE  [D] : DESTROYS ALL NEARBY ENEMIES  (3 PER GAME)',
+    'DISRUPTOR CHARGE  [D] : DESTROYS ALL NEARBY ENEMIES',
+    'RECHARGE  [D]  BY FLYING THROUGH ENERGIZERS ON TOWERS',
     'HYPERSPACE  [H] : RANDOM TELEPORT'
   ];
   CX.fillStyle = C_WHITE;
   CX.font      = '11px "Courier New", monospace';
   CX.textAlign = 'center';
   for (var t = 0; t < tips.length; t++) {
-    CX.fillText(tips[t], SW / 2, 292 + t * 18);
+    CX.fillText(tips[t], SW / 2, 278 + t * 18);
   }
 
   var blink = Math.floor(Date.now() / 500) % 2;
