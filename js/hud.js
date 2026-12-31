@@ -16,29 +16,35 @@ var SS = globalThis.SS || (globalThis.SS = {});
     '_': '00007'
   };
 
+  // Font cells are square device pixels, so text stays small on either grid.
+  const CELL = 4;
   r.text = function (str, x, y, colour = 'fg', scale = 1, slant = 0) {
+    const size = CELL * scale;
+    let left = Math.round(x * this.ux);
+    const top = Math.round(y * this.uy);
+    this.ctx.fillStyle = this.colour(colour);
     for (const ch of String(str).toUpperCase()) {
       const g = FONT[ch];
       if (g) {
         for (let row = 0; row < 5; row++) {
           const bits = +g[row];
-          const lean = slant ? Math.round((4 - row) * slant) : 0;
+          const lean = slant ? Math.round((4 - row) * slant * size) : 0;
           for (let col = 0; col < 3; col++) {
-            if (bits & (4 >> col)) this.rect(x + col * scale + lean, y + row * scale, scale, scale, colour);
+            if (bits & (4 >> col)) this.ctx.fillRect(left + col * size + lean, top + row * size, size, size);
           }
         }
       }
-      x += 4 * scale;
+      left += 4 * size;
     }
   };
-  r.textWidth = (str, scale = 1) => String(str).length * 4 * scale - scale;
+  r.textWidth = function (str, scale = 1) { return (String(str).length * 4 - 1) * scale * CELL / this.ux; };
   r.centre = function (str, y, colour, scale = 1, slant = 0) {
-    this.text(str, Math.round((VW - this.textWidth(str, scale)) / 2), y, colour, scale, slant);
+    this.text(str, (this.vw - this.textWidth(str, scale)) / 2, y, colour, scale, slant);
   };
   r.box = function (x, y, w, h) {
     this.rect(x, y, w, h, 'fg');
     this.ctx.fillStyle = '#000';
-    this.ctx.fillRect((x + 1) * 4, (y + 1) * 8, (w - 2) * 4, (h - 2) * 8);
+    this.ctx.fillRect(x * this.ux + 4, y * this.uy + 4, w * this.ux - 8, h * this.uy - 8);
   };
   r.blink = run => r.reducedFlashing || Math.floor(run * 3) % 2 === 0;
 
@@ -51,7 +57,7 @@ var SS = globalThis.SS || (globalThis.SS = {});
   r.radarX = (run, x) => SS.wrap(x - run.camX - VW / 2 + C.world.width / 2) * VW / C.world.width;
 
   r.drawRadar = function (run) {
-    const top = 12, bottom = TOP - 1;
+    const top = 9, bottom = TOP - 1;
     const ry = y => top + 1 + y / C.view.fieldHeight * (bottom - top - 2);
     this.rect(0, top, VW, 1, 'dim');
     this.rect(0, bottom, VW, 1, 'fg');
@@ -84,22 +90,27 @@ var SS = globalThis.SS || (globalThis.SS = {});
 
   r.drawHud = function (run, info) {
     const p = run.player;
-    this.text((info.players > 1 ? 'P' + info.player + ' ' : '') + pad(run.score), 1, 0);
-    this.centre('HI ' + pad(Math.max(info.best, run.score)), 0);
-    this.text('WAVE ' + run.wave, VW - this.textWidth('WAVE ' + run.wave) - 1, 0);
-    this.text('SHIPS:' + (run.practice ? '-' : Math.max(0, run.lives)), 1, 6);
-    this.text('PULSE:' + run.pulses, 38, 6);
-    this.text('CELLS:' + SS.reservoirs.surviving(run), 75, 6, 'reservoir');
-    this.text(p.jumpWait > 0 ? 'JUMP ' + Math.ceil(p.jumpWait) : 'JUMP OK', 115, 6, p.jumpWait > 0 ? 'dim' : 'fg');
+    this.text((info.players > 1 ? 'P' + info.player + ' ' : '') + pad(run.score), 1, 1);
+    this.centre('HI ' + pad(Math.max(info.best, run.score)), 1);
+    this.text('WAVE ' + run.wave, VW - this.textWidth('WAVE ' + run.wave) - 1, 1);
+    this.text('SHIPS:' + (run.practice ? '-' : Math.max(0, run.lives)), 1, 5);
+    this.text('PULSE:' + run.pulses, 36, 5);
+    this.text('BOMBS:' + SS.reservoirs.surviving(run), 71, 5, 'reservoir');
+    this.text(p.jumpWait > 0 ? 'JUMP ' + Math.ceil(p.jumpWait) : 'JUMP OK', 108, 5, p.jumpWait > 0 ? 'dim' : 'fg');
+    if (p.shield > 0) {
+      this.text('SHIELD', 160, 5, 'reservoir');
+      this.rect(188, 5.5, 40 * p.shield / C.reservoir.shieldSeconds, 1.5, 'reservoir');
+    }
     this.drawRadar(run);
     if (run.deepSpace && this.blink(run.time)) this.centre('DEEP SPACE', TOP + 1, 'carrier');
   };
 
   r.drawWaveEnd = function (run) {
+    this.space(C.menu);
     const s = run.summary;
     this.box(28, 27, 104, 27);
     this.centre('WAVE ' + s.wave + ' COMPLETE', 30);
-    this.centre(s.saved + ' CELLS SAVED', 37, 'reservoir');
+    this.centre(s.saved + ' BOMBS SAVED', 37, 'reservoir');
     this.centre('BONUS ' + s.bonus, 43);
     this.centre('NEXT: WAVE ' + (s.wave + 1), 49, 'dim');
   };

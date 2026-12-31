@@ -16,16 +16,16 @@ var SS = globalThis.SS || (globalThis.SS = {});
     for (const b of run.bolts) r.rect(r.screenX(run, b.x) - 1, TOP + b.y, b.w, b.h, 'shot');
     for (const f of run.fx) {
       const x = r.screenX(run, f.x);
-      if (f.y >= 0 && f.y < H - 1) r.rect(x, TOP + f.y, 1, 1, f.colour);
+      if (f.y >= 0 && f.y < H - 1) r.rect(x, TOP + f.y, 0.5, 0.5, f.colour);
     }
     if (run.pulseFx) {
       const { x, y, t } = run.pulseFx;
       const rad = C.pulse.radius * t / C.pulse.duration;
       const cx = r.screenX(run, x);
-      for (let i = 0; i < 64; i++) {
-        const a = i / 64 * Math.PI * 2;
+      for (let i = 0; i < 120; i++) {
+        const a = i / 120 * Math.PI * 2;
         const py = y + Math.sin(a) * rad * 0.5;
-        if (py >= 0 && py < H) r.rect(cx + Math.cos(a) * rad, TOP + py, 1, 1, 'fg');
+        if (py >= 0 && py < H) r.rect(cx + Math.cos(a) * rad, TOP + py, 0.5, 0.5, 'fg');
       }
     }
   });

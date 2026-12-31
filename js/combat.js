@@ -30,7 +30,7 @@ var SS = globalThis.SS || (globalThis.SS = {});
 
   SS.killPlayer = function (run) {
     const p = run.player;
-    if (p.dead > 0 || p.hidden > 0 || p.invuln > 0 || run.invincible) return false;
+    if (p.dead > 0 || p.hidden > 0 || p.invuln > 0 || p.shield > 0 || run.invincible) return false;
     p.dead = C.player.respawnDelay;
     if (!run.practice) run.lives--;
     SS.explode(run, p.x, p.y, 'player', 30);
@@ -46,9 +46,9 @@ var SS = globalThis.SS || (globalThis.SS = {});
     run.bolts.length = 0;
     // Clear the area: mines vanish and other hostiles are pushed well away.
     for (const e of run.enemies) {
-      if (Math.abs(SS.dx(e.x, p.x)) > 70) continue;
+      if (Math.abs(SS.dx(e.x, p.x)) > 100) continue;
       if (e.type === 'mine') e.gone = true;
-      else if (e.state !== 'escaping') e.x = SS.wrap(p.x + (SS.dx(e.x, p.x) < 0 ? -90 : 90));
+      else if (e.state !== 'escaping') e.x = SS.wrap(p.x + (SS.dx(e.x, p.x) < 0 ? -130 : 130));
     }
   }
 
@@ -129,6 +129,8 @@ var SS = globalThis.SS || (globalThis.SS = {});
         for (const e of run.enemies) {
           if (!e.gone && SS.overlap(s, e)) { SS.damageEnemy(run, e, 1); s.gone = true; break; }
         }
+        // Your own fire also destroys energy bombs.
+        if (!s.gone && SS.reservoirs && SS.reservoirs.shoot(run, s)) s.gone = true;
       }
       run.shots = run.shots.filter(s => !s.gone && s.travelled < C.weapon.range);
 
@@ -139,7 +141,7 @@ var SS = globalThis.SS || (globalThis.SS = {});
         if (b.y < 0 || b.y > H || b.life <= 0) b.gone = true;
         else if (p.dead <= 0 && SS.overlap(b, p) && SS.killPlayer(run)) b.gone = true;
       }
-      run.bolts = run.bolts.filter(b => !b.gone);
+      run.bolts = run.bolts.filter(b => !b.gone && !(p.shield > 0 && SS.overlap(b, p)));
 
       if (p.dead <= 0) {
         for (const e of run.enemies) {

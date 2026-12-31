@@ -70,39 +70,57 @@ function theft(run) {
   play(SS, run, 0.1);
   const res = e.target;
   assert.strictEqual(res.state, 'targeted');
-  for (let i = 0; i < 1200 && res.state === 'targeted'; i++) play(SS, run, 1 / 60);
+  for (let i = 0; i < 2400 && res.state === 'targeted'; i++) play(SS, run, 1 / 60);
   assert.strictEqual(res.state, 'captured');
-  return { res, st: run.world.stations[res.id], e };
+  return { res, e };
 }
 
-test('a reservoir is captured, dropped, intercepted and returned', () => {
+test('an energy bomb can be taken off a tower, shields the ship, then runs out', () => {
   const run = quietRun(SS);
-  run.invincible = true;
-  run.player.x = 500;
-  const { res, st, e } = theft(run);
-  SS.destroyEnemy(run, e);
-  assert.strictEqual(res.state, 'falling');
-
-  Object.assign(run.player, { x: res.x, y: res.y, vx: 0, vy: 0 });
+  const res = run.reservoirs[0];
+  Object.assign(run.player, { x: res.x, y: res.y });
   play(SS, run, 1 / 60);
   assert.strictEqual(res.state, 'carried');
-
-  const before = run.score;
-  Object.assign(run.player, { x: st.x, y: SS.stationTopY(run.world, st) - 6, vx: 0, vy: 0 });
+  run.bolts.push({ x: run.player.x, y: run.player.y, w: 2, h: 1, vx: 0, vy: 0, life: 1 });
   play(SS, run, 1 / 60);
-  assert.strictEqual(res.state, 'recovered');
-  assert.strictEqual(run.score - before, C.scoring.deliver);
-  play(SS, run, 1.5);
+  assert.strictEqual(run.lives, C.player.lives);
+  play(SS, run, C.reservoir.shieldSeconds);
+  assert.strictEqual(res.state, 'spent');
+  assert.strictEqual(run.player.shield, 0);
+  SS.waves.startWave(run, 2);
   assert.strictEqual(res.state, 'secured');
 });
 
-test('a fall from too high destroys a reservoir; a short one does not', () => {
-  for (const [y, expected] of [[1, 'lost'], [24, 'secured']]) {
+test('your own fire destroys an energy bomb', () => {
+  const run = quietRun(SS);
+  const res = run.reservoirs[0];
+  Object.assign(run.player, { x: res.x - 40, y: res.y, facing: 1 });
+  play(SS, run, 0.3, { fire: true });
+  assert.ok(res.state === 'destroyed' || res.state === 'lost');
+});
+
+test('shooting a thief drops the bomb, which can be caught', () => {
+  const run = quietRun(SS);
+  run.invincible = true;
+  run.player.x = 700;
+  const { res, e } = theft(run);
+  SS.destroyEnemy(run, e);
+  assert.strictEqual(res.state, 'falling');
+  const before = run.score;
+  Object.assign(run.player, { x: res.x, y: res.y, vx: 0, vy: 0 });
+  play(SS, run, 1 / 60);
+  assert.strictEqual(res.state, 'carried');
+  assert.strictEqual(run.score - before, C.scoring.intercept);
+});
+
+test('a bomb dropped above half-way implodes; lower down it lands on its tower', () => {
+  const half = C.view.fieldHeight * C.reservoir.halfway;
+  for (const [y, expected] of [[half - 2, 'lost'], [half + 2, 'secured']]) {
     const run = quietRun(SS);
-    run.player.x = 500;
+    run.player.x = 700;
     const res = run.reservoirs[0];
-    Object.assign(res, { state: 'falling', station: null, y, fallFrom: y, vy: 0, grounded: false });
-    play(SS, run, 5);
+    Object.assign(res, { state: 'falling', y, fallFrom: y, vy: 0 });
+    play(SS, run, 6);
     assert.strictEqual(res.state, expected, 'dropped from ' + y);
   }
 });
@@ -119,7 +137,7 @@ test('an escaped Harvester loses the reservoir and becomes a Ravager', () => {
 
 test('losing every reservoir starts deep space', () => {
   const run = quietRun(SS);
-  run.reservoirs.forEach(r => { r.state = 'lost'; r.station = null; });
+  run.reservoirs.forEach(r => { r.state = 'lost'; });
   play(SS, run, 0.1);
   assert.ok(run.deepSpace);
   assert.ok(!SS.waves.composition(run).harvester);

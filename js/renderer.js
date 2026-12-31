@@ -3,7 +3,7 @@ var SS = globalThis.SS || (globalThis.SS = {});
 (function () {
   const C = SS.CONFIG;
   const VW = C.view.width, VH = C.view.height, TOP = C.view.fieldTop;
-  const SX = 4, SY = 8;   // device pixels per retro pixel: a 640x480 (4:3) canvas
+  const CANVAS_W = 960, CANVAS_H = 720;   // 4:3
 
   const r = SS.renderer = {
     ctx: null,
@@ -11,10 +11,17 @@ var SS = globalThis.SS || (globalThis.SS = {});
     layers: [],           // extra playfield painters added by later modules
 
     init(canvas) {
-      canvas.width = VW * SX;
-      canvas.height = VH * SY;
+      canvas.width = CANVAS_W;
+      canvas.height = CANVAS_H;
       this.ctx = canvas.getContext('2d');
       this.ctx.imageSmoothingEnabled = false;
+    },
+
+    // Chooses the coordinate grid: the playfield's, or the coarser one menus are laid out on.
+    space(size) {
+      this.vw = size.width;
+      this.ux = CANVAS_W / size.width;
+      this.uy = CANVAS_H / size.height;
     },
 
     colour(name) {
@@ -26,26 +33,26 @@ var SS = globalThis.SS || (globalThis.SS = {});
       }[name] || '#d8f8ff');
     },
 
-    // Rectangle in retro pixels, snapped to the pixel grid.
+    // Rectangle in grid units, snapped to half units.
     rect(x, y, w, h, colour = 'fg') {
+      const px = this.ux / 2, py = this.uy / 2;
       this.ctx.fillStyle = this.colour(colour);
-      this.ctx.fillRect(Math.round(x) * SX, Math.round(y) * SY, Math.round(w) * SX, Math.round(h) * SY);
+      this.ctx.fillRect(Math.round(x * 2) * px, Math.round(y * 2) * py, Math.round(w * 2) * px, Math.round(h * 2) * py);
     },
 
-    // Sprite rows use '#' for lit pixels. `detail` draws at twice the resolution in enhanced mode.
+    // `rows` matches the collision box; `detail` is the same shape at twice the resolution.
     sprite(rows, cx, cy, colour, flip, detail) {
-      const fine = this.mode === 'enhanced' && detail;
-      const art = fine ? detail : rows;
-      const scale = fine ? 2 : 1;
-      const px = SX / scale, py = SY / scale;
-      const left = Math.round(cx - rows[0].length / 2) * SX;
-      const top = Math.round(cy - rows.length / 2) * SY;
+      const art = detail || rows;
+      const scale = detail ? 2 : 1;
+      const px = this.ux / scale, py = this.uy / scale;
+      const left = Math.round((cx - rows[0].length / 2) * 2) * this.ux / 2;
+      const top = Math.round((cy - rows.length / 2) * 2) * this.uy / 2;
       const width = art[0].length;
       for (let j = 0; j < art.length; j++) {
         for (let i = 0; i < width; i++) {
           const ch = art[j][flip ? width - 1 - i : i];
           if (ch === '.') continue;
-          this.ctx.fillStyle = ch === 'o' ? '#ffffff' : ch === '+' ? this.colour('dim') : this.colour(colour);
+          this.ctx.fillStyle = this.colour(ch === 'o' ? 'fg' : ch === '+' ? 'dim' : colour);
           this.ctx.fillRect(left + i * px, top + j * py, px, py);
         }
       }
@@ -56,21 +63,22 @@ var SS = globalThis.SS || (globalThis.SS = {});
 
     clear() {
       this.ctx.fillStyle = this.mode === 'retro' ? '#000000' : '#05070f';
-      this.ctx.fillRect(0, 0, VW * SX, VH * SY);
+      this.ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
     },
 
     drawField(run) {
+      this.space(C.view);
       for (const s of run.world.stars) {
         const x = this.screenX(run, s.x);
-        if (x >= 0 && x < VW) this.rect(x, TOP + s.y, 1, 1, 'dim');
+        if (x >= 0 && x < VW) this.rect(x, TOP + s.y, 0.5, 0.5, 'dim');
       }
       if (!run.deepSpace) {
-        for (let x = 0; x < VW; x++) {
+        for (let x = 0; x < VW; x += 0.5) {
           const y = TOP + SS.groundY(run.world, run.camX + x);
-          this.rect(x, y, 1, 1, 'ground');
+          this.rect(x, y, 0.5, 0.5, 'ground');
           if (this.mode === 'enhanced') {
             this.ctx.fillStyle = '#2a2018';
-            this.ctx.fillRect(x * SX, (Math.round(y) + 1) * SY, SX, (VH - y) * SY);
+            this.ctx.fillRect(x * this.ux, (y + 0.5) * this.uy, this.ux / 2, (VH - y) * this.uy);
           }
         }
         for (const st of run.world.stations) this.drawStation(run, st);
@@ -85,13 +93,14 @@ var SS = globalThis.SS || (globalThis.SS = {});
       const base = TOP + SS.groundY(run.world, st.x);
       const top = base - st.height;
       // Lattice tower: two legs, cross bracing and a cradle for the reservoir.
-      this.rect(x - 3, top, 1, st.height, 'structure');
-      this.rect(x + 2, top, 1, st.height, 'structure');
-      this.rect(x - 3, top, 6, 1, 'structure');
-      for (let j = 1; j < st.height; j++) {
-        const k = j % 4;
-        this.rect(x - 2 + k, top + j, 1, 1, 'structure');
-        this.rect(x + 1 - k, top + j, 1, 1, 'structure');
+      this.rect(x - 3, top, 0.5, st.height, 'structure');
+      this.rect(x + 2.5, top, 0.5, st.height, 'structure');
+      this.rect(x - 3, top, 6, 0.5, 'structure');
+      for (let j = 0.5; j < st.height; j += 0.5) {
+        const k = (j % 3) * 2;           // zig-zag bracing
+        const across = k < 3 ? k : 6 - k;
+        this.rect(x - 2.5 + across * 1.6, top + j, 0.5, 0.5, 'structure');
+        this.rect(x + 2 - across * 1.6, top + j, 0.5, 0.5, 'structure');
       }
     },
 

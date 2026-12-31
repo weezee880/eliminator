@@ -43,7 +43,7 @@ var SS = globalThis.SS || (globalThis.SS = {});
     e.cool -= dt * diff.fire;
     if (e.cool > 0) return;
     const dx = SS.dx(p.x, e.x), dy = p.y - e.y;
-    if (p.dead > 0 || p.hidden > 0 || Math.abs(dx) > 85) { e.cool = 0.5; return; }
+    if (p.dead > 0 || p.hidden > 0 || Math.abs(dx) > 125) { e.cool = 0.5; return; }
     e.cool = interval * (0.7 + run.rand() * 0.6);
     const scatter = (run.rand() - 0.5) * (1 - diff.aim);
     const a = Math.atan2(dy * 2, dx) + scatter;
@@ -76,7 +76,7 @@ var SS = globalThis.SS || (globalThis.SS = {});
       if (run.deepSpace) SS.steer(e, run.player.x, run.player.y, speed, dt);
     } else if (e.state === 'approaching') {
       if (!res.stillTargeted(run, e)) { e.state = 'searching'; return; }
-      const st = run.world.stations[e.target.station];
+      const st = run.world.stations[e.target.id];
       const top = SS.stationTopY(run.world, st) - 4;
       // Cross the world at cruising height, then drop onto the station.
       const far = Math.abs(SS.dx(st.x, e.x)) > 12;
@@ -89,7 +89,7 @@ var SS = globalThis.SS || (globalThis.SS = {});
       if (e.timer <= 0) { res.capture(run, e); e.state = 'escaping'; }
     } else if (e.state === 'escaping') {
       e.vx *= 0.9;
-      e.vy = -speed * 0.22;
+      e.vy = -speed * 0.3;
       if (e.y <= e.h / 2 + 0.5) {
         res.lose(run, e);
         e.state = 'transforming';

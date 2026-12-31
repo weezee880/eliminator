@@ -138,14 +138,14 @@ var SS = globalThis.SS || (globalThis.SS = {});
   }
 
   const PAGES = [
-    ['DEFEND THE POWER CELLS ON THE', 'EIGHT STATIONS. HARVESTERS WILL', 'TRY TO LIFT THEM AWAY.', '',
-     'SHOOT A THIEF, CATCH THE CELL', 'AND FLY IT TO AN EMPTY STATION.'],
+    ['GUARD THE ENERGY BOMBS ON THE', 'TOWERS FROM HARVESTERS.', '',
+     'FLY INTO A BOMB TO CARRY IT.', 'IT SHIELDS YOU UNTIL ITS ENERGY', 'RUNS OUT.'],
     ['ARROWS / WASD : FLY', 'SPACE : FIRE', 'ENTER : PULSE, HITS ALL NEARBY', 'H : EMERGENCY JUMP',
      'P OR ESC : PAUSE   M : SOUND', 'TOUCH AND GAMEPAD ALSO WORK'],
     ['HARVESTER 200  STEALS CELLS', 'SKIMMER   300  DROPS MINES', 'CARRIER   800  LAUNCHES WASPS',
      'WASP      100  HUNTS YOU', 'RAVAGER   400  BORN OF A THEFT', 'MINE       50  DO NOT TOUCH'],
-    ['A HIGH FALL SMASHES A CELL.', 'LOSE ALL EIGHT AND THE FIGHT', 'MOVES TO DEEP SPACE.', '',
-     'FLY INTO A STATION CELL TO', 'RECHARGE ONE PULSE PER WAVE.']
+    ['YOUR FIRE DESTROYS BOMBS TOO!', 'SHOOT A THIEF AND ITS BOMB FALLS.', 'FROM THE TOP HALF IT IMPLODES,',
+     'LOWER DOWN IT LANDS SAFELY.', 'CATCH IT FOR BONUS POINTS.', 'LOSE ALL EIGHT: DEEP SPACE.']
   ];
 
   function layout(menu) {
@@ -241,6 +241,7 @@ var SS = globalThis.SS || (globalThis.SS = {});
       if (input.codes.length || input.pressed.size) app.go('menu');
     } else if (app.screen === 'play') {
       if (input.pressed.has('pause')) return app.go('pause');
+      r.space(C.menu);
       if (app.banner > 0) { app.banner -= dt; return; }
       const run = app.run;
       SS.step(run, input, dt);
@@ -273,15 +274,15 @@ var SS = globalThis.SS || (globalThis.SS = {});
   const SCREENS = {
     title() {
       r.box(0, 0, 160, 60);
-      r.centre('SECTOR', 5, 'fg', 3, 0.6);
-      r.centre('SENTINEL', 23, 'fg', 3, 0.6);
-      r.centre('A PLANETARY DEFENCE GAME', 43, 'dim');
-      if (r.blink(app.time / 2)) r.centre('PRESS ANY KEY OR TAP', 51);
+      r.centre('SECTOR', 9, 'fg', 4, 0.6);
+      r.centre('SENTINEL', 19, 'fg', 4, 0.6);
+      r.centre('A PLANETARY DEFENCE GAME', 36, 'dim');
+      if (r.blink(app.time / 2)) r.centre('PRESS ANY KEY OR TAP', 48);
     },
     menu() { r.centre('SECTOR SENTINEL', 1, 'fg'); r.centre('BEST ' + r.pad(store.best()), 9, 'dim'); r.rect(20, 15, 120, 1, 'dim'); drawMenu(); },
     instructions() {
       heading('HOW TO PLAY ' + (app.page + 1) + '/' + PAGES.length);
-      PAGES[app.page].forEach((line, i) => r.text(line, 16, 11 + i * LINE));
+      PAGES[app.page].forEach((line, i) => r.text(line, (160 - r.textWidth(PAGES[app.page].reduce((a, b) => a.length > b.length ? a : b))) / 2, 11 + i * LINE));
       drawMenu();
     },
     settings() { heading('SETTINGS'); drawMenu(); },
@@ -326,9 +327,12 @@ var SS = globalThis.SS || (globalThis.SS = {});
       r.drawHud(run, { best: store.best(), player: app.session.current + 1, players: app.session.runs.length });
       if (run.phase === 'waveEnd') r.drawWaveEnd(run);
       if (app.banner > 0) { r.box(40, 33, 80, 13); r.centre('PLAYER ' + (app.session.current + 1) + ' READY', 37); }
+      r.space(C.view);
       for (const layer of app.overlays) layer(run);
+      r.space(C.menu);
       if (app.screen === 'pause') { r.box(36, 22, 88, 24); r.centre('PAUSED', 24); drawMenu(); }
     } else {
+      r.space(C.menu);
       SCREENS[app.screen]();
     }
   };

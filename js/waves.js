@@ -50,7 +50,7 @@ var SS = globalThis.SS || (globalThis.SS = {});
     return run.pending.length === 0 &&
       run.player.dead <= 0 && run.player.hidden <= 0 &&
       !run.enemies.some(e => e.type !== 'mine') &&
-      !run.reservoirs.some(r => r.state === 'captured' || (r.state === 'falling' && !r.grounded));
+      !run.reservoirs.some(r => r.state === 'captured' || r.state === 'falling');
   }
 
   function finish(run) {

@@ -6,17 +6,19 @@ JavaScript: no libraries, no build step, no server.
 
 ## How to play
 
-- Eight stations each hold a power cell (the "energy reservoirs"). **Harvesters** try to lift them away.
-- Shoot a Harvester before it takes hold to save the cell. Shoot it while it is climbing and the cell falls.
-- Fly into a falling cell to catch it, then carry it to any empty station.
-- A cell that falls from too high smashes. A Harvester that escapes with one turns into a **Ravager**.
+- Eight towers each hold an energy bomb (the "energy reservoirs"). **Harvesters** try to lift them away.
+- Fly into a bomb to carry it. Its energy shields you for 10 seconds, then it is used up. Used bombs are
+  restocked at the next wave.
+- **Your own fire destroys bombs**, whether they are on a tower, falling or being carried off.
+- Shoot a Harvester that is carrying a bomb and it falls. Dropped from the top half of the sky it
+  implodes; from lower down it lands safely on its tower. Catch it on the way for bonus points.
+- A Harvester that escapes with a bomb turns into a **Ravager**.
 - Lose all eight and the fight moves to deep space, with faster enemies and no ground.
-- Flying into a cell on its station recharges one pulse, once per station per wave.
 - You start with four ships and two pulses. Extra ship every 20,000 points, extra pulse every 10,000.
 
 | Enemy | Behaviour | Points |
 |---|---|---:|
-| Harvester | Steals power cells | 200 |
+| Harvester | Steals energy bombs | 200 |
 | Skimmer | Sweeps fast, changes height, drops mines | 300 |
 | Carrier | Slow and tough, launches Wasps | 800 |
 | Wasp | Chases and lunges at you | 100 |
@@ -70,7 +72,7 @@ The simulation runs at a fixed 60 steps a second and never touches the page; ren
 | `js/combat.js` | Weapons, pulse, jump, collisions, ship loss |
 | `js/enemies.js` | One state machine per enemy |
 | `js/waves.js` | Wave make-up and transitions |
-| `js/reservoirs.js` | Power-cell states |
+| `js/reservoirs.js` | Energy-bomb states |
 | `js/renderer.js`, `sprites.js`, `effects.js`, `hud.js` | Drawing, sprites, pixel font, radar |
 | `js/ui.js`, `storage.js` | Screens, menus, settings, high scores |
 | `js/input.js`, `controls.js` | Keyboard, touch, gamepad |
@@ -79,12 +81,12 @@ The simulation runs at a fixed 60 steps a second and never touches the page; ren
 | `sw.js` | Offline cache |
 
 **Debug mode (F2):** shows frame rate, positions, velocity, camera, speed multiplier, collision boxes
-and enemy states. While on: `R` restart wave, `N` next wave, `1`–`6` spawn an enemy, `T` restore cells,
+and enemy states. While on: `R` restart wave, `N` next wave, `1`–`6` spawn an enemy, `T` restore bombs,
 `I` invulnerability. A session that used it cannot set a high score.
 
 ## Configuration
 
-Edit `js/config.js`. Distances are retro pixels (the screen is 160 × 60) and speeds are per second.
+Edit `js/config.js`. Distances are game pixels (the playfield screen is 240 × 90) and speeds are per second.
 
 | Key | Controls |
 |---|---|
@@ -92,7 +94,7 @@ Edit `js/config.js`. Distances are retro pixels (the screen is 160 × 60) and sp
 | `player` | Speed, acceleration, drag, camera position, lives |
 | `weapon`, `pulse`, `jump` | Fire rate and range, pulse charges and radius, jump cooldown |
 | `enemies`, `enemyShot` | Size, health, speed and points of each hostile |
-| `reservoir` | Fall speed and the safe drop height |
+| `reservoir` | Fall speed, the half-way line and shield time |
 | `scoring` | Rescue and wave bonuses |
 | `waves` | Wave mixes, caps and how fast they get harder |
 | `difficulty` | Beginner, Standard and Expert multipliers |

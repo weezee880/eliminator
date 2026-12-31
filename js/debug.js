@@ -24,7 +24,7 @@ var SS = globalThis.SS || (globalThis.SS = {});
         if (code === 'KeyI') run.invincible = !run.invincible;
         if (code === 'KeyT') {
           run.deepSpace = false;
-          run.reservoirs.forEach((res, i) => Object.assign(res, { state: 'secured', station: i, by: null }));
+          run.reservoirs.forEach((res, i) => Object.assign(res, { state: 'secured', by: null }));
           SS.reservoirs.settle(run);
         }
       }
@@ -34,7 +34,7 @@ var SS = globalThis.SS || (globalThis.SS = {});
 
   function outline(x, y, w, h) {
     r.ctx.strokeStyle = '#ff00ff';
-    r.ctx.strokeRect((x - w / 2) * 4, (TOP + y - h / 2) * 8, w * 4, h * 8);
+    r.ctx.strokeRect((x - w / 2) * r.ux, (TOP + y - h / 2) * r.uy, w * r.ux, h * r.uy);
   }
 
   app.overlays.push(function (run) {

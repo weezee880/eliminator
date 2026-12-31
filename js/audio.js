@@ -71,6 +71,7 @@ var SS = globalThis.SS || (globalThis.SS = {});
     bonus: () => run([659, 880, 659, 880, 1319], 0.06, 0.08),
     pulse: () => { tone(60, 900, 0.3, 0.2, 'sawtooth'); noise(0.45, 0.3, 5000); },
     jump: () => { tone(200, 2400, 0.18, 0.1, 'triangle'); tone(2400, 200, 0.18, 0.1, 'triangle', 0.2); },
+    shieldDown: () => run([700, 500, 300], 0.07, 0.1),
     deploy: () => tone(130, 90, 0.2, 0.1),
     waveEnd: () => run([330, 415, 494, 659, 831], 0.1, 0.1),
     deepSpace: () => run([98, 147, 98, 147, 98], 0.18, 0.15, 'sawtooth'),

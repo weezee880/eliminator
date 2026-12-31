@@ -8,7 +8,7 @@ var SS = globalThis.SS || (globalThis.SS = {});
       x: C.world.width / 2, y: C.view.fieldHeight / 3,
       w: P.w, h: P.h,
       vx: 0, vy: 0, facing: 1,
-      invuln: P.invulnerable, dead: 0, hidden: 0,
+      invuln: P.invulnerable, shield: 0, dead: 0, hidden: 0,
       fireWait: 0, jumpWait: 0, pulseWait: 0, thrust: false
     };
   };

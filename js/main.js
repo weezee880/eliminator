@@ -7,6 +7,12 @@ var SS = globalThis.SS || (globalThis.SS = {});
   SS.renderer.init(canvas);
   SS.input.attach(window);
 
+  // Keep hard pixel edges when there is room; smooth when shrinking so no detail drops out.
+  function sharpen() {
+    canvas.style.imageRendering = canvas.clientWidth * window.devicePixelRatio >= canvas.width ? 'pixelated' : 'auto';
+  }
+  new ResizeObserver(sharpen).observe(canvas);
+
   app.settingsHandlers.push(s => {
     wrap.style.setProperty('--scale', s.scale / 100);
     wrap.classList.toggle('scanlines', s.scanlines);
@@ -19,8 +25,8 @@ var SS = globalThis.SS || (globalThis.SS = {});
     window.focus();
     canvas.focus({ preventScroll: true });
     const box = canvas.getBoundingClientRect();
-    app.tap((e.clientX - box.left) / box.width * SS.CONFIG.view.width,
-            (e.clientY - box.top) / box.height * SS.CONFIG.view.height);
+    app.tap((e.clientX - box.left) / box.width * SS.CONFIG.menu.width,
+            (e.clientY - box.top) / box.height * SS.CONFIG.menu.height);
   });
 
   window.addEventListener('blur', () => app.pause());
