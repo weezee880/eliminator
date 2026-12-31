@@ -1,55 +1,61 @@
-var terrain = [];
-var towers   = [];
+var SS = globalThis.SS || (globalThis.SS = {});
 
-function genWorld() {
-  // Terrain — cosmetic bumps painted below the ground line
-  terrain = [];
-  var h = 20;
-  var n = Math.ceil(WW / SEG_W) + 2;
-  for (var i = 0; i < n; i++) {
-    h = Math.max(10, Math.min(38, h + (Math.random() - 0.5) * 14));
-    terrain.push(Math.round(h));
-  }
+(function () {
+  const C = SS.CONFIG;
+  const W = C.world.width;
 
-  // Towers — evenly spaced across the world
-  towers = [];
-  for (var j = 0; j < N_TOWERS; j++) {
-    towers.push({
-      wx:     Math.round((j + 0.5) * (WW / N_TOWERS)),
-      height: 50 + Math.floor(Math.random() * 60),
-      en: {
-        alive:   true,
-        falling: false,
-        fy:      0,      // centre-y when falling (game-area coords)
-        fvy:     0,
-        carrier: null    // ref to enemy when carried
-      }
-    });
-  }
-}
+  SS.wrap = x => ((x % W) + W) % W;
+  // Signed shortest horizontal distance from b to a.
+  SS.dx = (a, b) => {
+    const d = SS.wrap(a - b);
+    return d > W / 2 ? d - W : d;
+  };
+  SS.clamp = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+  SS.overlap = (a, b) =>
+    Math.abs(SS.dx(a.x, b.x)) * 2 < a.w + b.w && Math.abs(a.y - b.y) * 2 < a.h + b.h;
 
-function restoreEnergizers() {
-  for (var i = 0; i < towers.length; i++) {
-    var t = towers[i];
-    t.en.alive   = true;
-    t.en.falling = false;
-    t.en.carrier = null;
-    t.en.fy      = 0;
-    t.en.fvy     = 0;
-  }
-}
+  SS.rng = function (seed) {
+    let s = seed >>> 0;
+    return function () {
+      s = (s + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
 
-function terrainH(worldX) {
-  var seg = Math.floor(wrapX(worldX) / SEG_W) % terrain.length;
-  return terrain[seg] || 20;
-}
+  SS.createWorld = function (rand) {
+    const { terrainStep: step, terrainMin: lo, terrainMax: hi } = C.world;
+    const n = Math.ceil(W / step);
+    const heights = [];
+    for (let i = 0; i < n; i++) heights.push(lo + rand() * (hi - lo));
 
-// Top of tower in game-area coords (lower number = higher up the screen)
-function towerTopY(t) {
-  return GROUND - t.height;
-}
+    const spacing = W / C.world.stations;
+    const stations = [];
+    for (let i = 0; i < C.world.stations; i++) {
+      stations.push({
+        id: i,
+        x: (i + 0.5) * spacing,
+        height: C.world.stationHeights[i % C.world.stationHeights.length]
+      });
+    }
+    const stars = [];
+    for (let i = 0; i < C.world.stars; i++) {
+      stars.push({ x: rand() * W, y: rand() * (C.view.fieldHeight - 8) });
+    }
+    return { heights, stations, stars };
+  };
 
-// Centre-y of energizer when resting on tower
-function enRestY(t) {
-  return towerTopY(t) - 8;   // 8 px above tower top
-}
+  // Height of the ground above the bottom of the playfield.
+  SS.groundHeight = function (world, x) {
+    const h = world.heights, step = C.world.terrainStep;
+    const p = SS.wrap(x) / step;
+    const i = Math.floor(p) % h.length;
+    const f = p - Math.floor(p);
+    return h[i] + (h[(i + 1) % h.length] - h[i]) * f;
+  };
+
+  SS.groundY = (world, x) => C.view.fieldHeight - SS.groundHeight(world, x);
+
+  SS.stationTopY = (world, st) => SS.groundY(world, st.x) - st.height;
+})();

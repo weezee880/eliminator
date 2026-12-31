@@ -1,26 +1,44 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
-body {
+html, body {
+  height: 100%;
+  overflow: hidden;
   background: #000;
+  color: #4dff7a;
+  font-family: monospace;
+  overscroll-behavior: none;
+}
+
+body { touch-action: none; user-select: none; -webkit-user-select: none; }
+
+#stage {
+  height: 100%;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
-  font-family: 'Courier New', Courier, monospace;
 }
 
-#gameCanvas {
+#screen-wrap {
+  position: relative;
+  width: min(100vw, calc(100dvh * 4 / 3));
+  width: calc(min(100vw, 100dvh * 4 / 3) * var(--scale, 1));
+  aspect-ratio: 4 / 3;
+}
+
+#screen {
   display: block;
-  border: 2px solid #33ff33;
-  box-shadow: 0 0 28px rgba(51, 255, 51, 0.18);
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  outline: none;
 }
 
-#controls {
-  margin-top: 8px;
-  font-size: 10px;
-  color: rgba(51, 255, 51, 0.32);
-  letter-spacing: 1px;
-  text-align: center;
-  line-height: 1.8;
+#error {
+  position: fixed;
+  inset: 0 0 auto 0;
+  padding: 8px;
+  background: #400;
+  color: #fff;
 }
