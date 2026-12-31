@@ -39,6 +39,7 @@ var SS = globalThis.SS || (globalThis.SS = {});
   SS.step = function (run, input, dt) {
     if (run.over) return;
     run.time += dt;
+    if (SS.waves && SS.waves.paused(run, dt)) return;
     const p = run.player;
     if (p.dead <= 0) SS.movePlayer(run, input, dt);
     SS.moveCamera(run, dt);

@@ -122,3 +122,105 @@ var SS = globalThis.SS || (globalThis.SS = {});
     }
   });
 })();
+
+(function () {
+  const C = SS.CONFIG, H = C.view.fieldHeight;
+  const B = SS.behaviours;
+  const count = (run, type) => run.enemies.filter(e => e.type === type && !e.gone).length;
+
+  // cruising <-> shifting altitude, laying mines behind it
+  B.skimmer = function (run, e, speed, dt) {
+    if (e.state === 'new') {
+      Object.assign(e, { state: 'cruising', dir: run.rand() < 0.5 ? -1 : 1, targetY: e.y, timer: 1 + run.rand() * 2, mineWait: 2 + run.rand() * 3 });
+    }
+    e.timer -= dt;
+    if (e.timer <= 0) {
+      if (e.state === 'cruising') {
+        e.state = 'shifting';
+        e.targetY = 3 + run.rand() * (H - 18);
+        e.timer = 1;
+      } else {
+        e.state = 'cruising';
+        e.timer = 1 + run.rand() * 2.5;
+        if (run.rand() < 0.2) e.dir = -e.dir;
+      }
+    }
+    e.vx = e.dir * speed;
+    e.vy = e.state === 'shifting' ? SS.clamp((e.targetY - e.y) * 3, -speed * 0.4, speed * 0.4) : 0;
+    e.mineWait -= dt * SS.difficultyOf(run).fire;
+    if (e.mineWait <= 0) {
+      e.mineWait = Math.max(2, 6 - run.wave * 0.3) * (0.7 + run.rand() * 0.6);
+      if (count(run, 'mine') < C.waves.caps.mine) SS.spawnEnemy(run, 'mine', { x: e.x - e.dir * 6, y: e.y });
+    }
+  };
+
+  // drifting <-> deploying wasps when the player is close or it has been damaged
+  B.carrier = function (run, e, speed, dt) {
+    if (e.state === 'new') Object.assign(e, { state: 'drifting', dir: run.rand() < 0.5 ? -1 : 1, baseY: SS.clamp(e.y, 6, H * 0.45), wait: 2 });
+    e.phase += dt;
+    e.vx = e.dir * speed;
+    e.vy = (e.baseY + Math.sin(e.phase * 0.8) * 3 - e.y) * 1.5;
+    e.wait -= dt;
+    const threatened = e.hp < C.enemies.carrier.hp || Math.abs(SS.dx(run.player.x, e.x)) < 70;
+    if (e.state === 'drifting' && e.wait <= 0 && threatened && count(run, 'wasp') < C.waves.caps.wasp) {
+      Object.assign(e, { state: 'deploying', timer: 0.6 });
+    } else if (e.state === 'deploying') {
+      e.vx *= 0.2;
+      if ((e.timer -= dt) <= 0) {
+        for (const side of [-1, 1]) {
+          const w = SS.spawnEnemy(run, 'wasp', { x: e.x + side * 4, y: e.y + 4 });
+          w.vx = side * 30;
+          w.vy = 8;
+        }
+        SS.emit(run, 'deploy');
+        Object.assign(e, { state: 'drifting', wait: Math.max(2.5, 6 - run.wave * 0.25) });
+      }
+    }
+  };
+
+  // homing <-> darting: weaves towards a point ahead of the player, then lunges
+  B.wasp = function (run, e, speed, dt) {
+    if (e.state === 'new') Object.assign(e, { state: 'homing', timer: 1.5 + run.rand() * 2 });
+    const p = run.player;
+    e.phase += dt * 6;
+    e.timer -= dt;
+    const lead = SS.difficultyOf(run).aim * 0.4;
+    if (e.state === 'homing') {
+      const d = SS.steer(e, p.x + p.vx * lead, p.y + Math.sin(e.phase) * 5, speed, dt, 1.8);
+      if (e.timer <= 0 && d < 60) Object.assign(e, { state: 'darting', timer: 0.5 });
+    } else if (e.timer <= 0) {
+      Object.assign(e, { state: 'homing', timer: 1.5 + run.rand() * 2 });
+    } else {
+      SS.steer(e, p.x, p.y, speed * 1.6, dt, 5);
+    }
+  };
+
+  // stalking -> winding up -> charging, firing between runs
+  B.ravager = function (run, e, speed, dt) {
+    if (e.state === 'new') Object.assign(e, { state: 'stalking', timer: 2 });
+    const p = run.player;
+    e.timer -= dt;
+    if (e.state === 'stalking') {
+      const side = SS.dx(e.x, p.x) < 0 ? -1 : 1;
+      SS.steer(e, p.x + side * 40, p.y, speed, dt, 2);
+      SS.shootAtPlayer(run, e, 2.2, dt);
+      if (e.timer <= 0) Object.assign(e, { state: 'winding', timer: 0.5 });
+    } else if (e.state === 'winding') {
+      e.vx *= 0.85;
+      e.vy *= 0.85;
+      if (e.timer <= 0) {
+        SS.steer(e, p.x, p.y, speed * 1.8, 1, 1);   // commit to a straight charge
+        Object.assign(e, { state: 'charging', timer: 0.9 });
+      }
+    } else if (e.timer <= 0) {
+      Object.assign(e, { state: 'stalking', timer: 2 + run.rand() * 2 });
+    }
+  };
+
+  B.mine = function (run, e, speed, dt) {
+    if (e.state === 'new') Object.assign(e, { state: 'drifting', dir: run.rand() < 0.5 ? -1 : 1 });
+    e.phase += dt;
+    e.vx = e.dir * speed;
+    e.vy = Math.sin(e.phase) * speed * 0.5;
+  };
+})();

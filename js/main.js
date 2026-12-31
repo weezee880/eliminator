@@ -34,4 +34,3 @@ var SS = globalThis.SS || (globalThis.SS = {});
   }
   requestAnimationFrame(frame);
 })();
-for (let i = 0; i < 6; i++) SS.spawnEnemy(SS.app.run, 'harvester');
