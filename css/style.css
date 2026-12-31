@@ -42,3 +42,13 @@ body { touch-action: none; user-select: none; -webkit-user-select: none; }
   background: #400;
   color: #fff;
 }
+
+#screen-wrap.glow #screen { filter: drop-shadow(0 0 3px rgba(77, 255, 122, 0.55)); }
+
+#screen-wrap.scanlines::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, 0.25) 2px 3px);
+}

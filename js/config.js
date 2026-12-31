@@ -2,7 +2,7 @@ var SS = globalThis.SS || (globalThis.SS = {});
 
 // Units are retro pixels (160 x 60 screen; pixels are twice as tall as wide). Speeds are per second.
 SS.CONFIG = {
-  view: { width: 160, height: 60, fieldTop: 18, fieldHeight: 42 },
+  view: { width: 160, height: 60, fieldTop: 20, fieldHeight: 40 },
   world: {
     width: 960,            // six screen widths
     stations: 8,

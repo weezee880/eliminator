@@ -1,36 +1,50 @@
 var SS = globalThis.SS || (globalThis.SS = {});
 
 (function () {
+  const app = SS.app;
   const canvas = document.getElementById('screen');
+  const wrap = document.getElementById('screen-wrap');
   SS.renderer.init(canvas);
   SS.input.attach(window);
-  canvas.addEventListener('pointerdown', () => window.focus());
-  
 
-  const app = SS.app = {
-    run: SS.createRun(),
-    screen: 'play',
-    update(input, dt) { SS.step(app.run, input, dt); app.run.events.length = 0; },
-    draw() { SS.renderer.draw(app.run); }
-  };
+  app.settingsHandlers.push(s => {
+    wrap.style.setProperty('--scale', s.scale / 100);
+    wrap.classList.toggle('scanlines', s.scanlines);
+    wrap.classList.toggle('glow', s.glow);
+  });
+  app.applySettings();
 
-  let last = null, pending = 0, state = null;
+  canvas.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    window.focus();
+    canvas.focus({ preventScroll: true });
+    const box = canvas.getBoundingClientRect();
+    app.tap((e.clientX - box.left) / box.width * SS.CONFIG.view.width,
+            (e.clientY - box.top) / box.height * SS.CONFIG.view.height);
+  });
+
+  window.addEventListener('blur', () => app.pause());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) app.pause(); });
+
+  // Fixed-timestep simulation, drawn once per display refresh.
+  let last = null, state = null;
+  const advance = SS.fixedStepper(SS.CONFIG.step, dt => {
+    app.update(state, dt);
+    state.pressed = new Set();
+    state.codes = [];
+  });
   function frame(now) {
-    pending += last === null ? 0 : Math.min(0.25, (now - last) / 1000);
+    const elapsed = last === null ? 0 : (now - last) / 1000;
     last = now;
     const fresh = SS.input.read();
     // Keep one-off presses until a simulation step has consumed them.
     if (state) for (const a of state.pressed) fresh.pressed.add(a);
     if (state) fresh.codes = state.codes.concat(fresh.codes);
     state = fresh;
-    while (pending >= SS.CONFIG.step) {
-      app.update(state, SS.CONFIG.step);
-      state.pressed = new Set();
-      state.codes = [];
-      pending -= SS.CONFIG.step;
-    }
+    advance(elapsed);
     app.draw();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+  canvas.focus({ preventScroll: true });
 })();

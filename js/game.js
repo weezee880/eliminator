@@ -36,6 +36,15 @@ var SS = globalThis.SS || (globalThis.SS = {});
     if (crossed(C.pulse.bonusEvery) && run.pulses < C.pulse.max) { run.pulses++; SS.emit(run, 'bonus'); }
   };
 
+  // Turns uneven display frames into a whole number of fixed simulation steps.
+  SS.fixedStepper = function (step, tick) {
+    let pending = 0;
+    return function (elapsed) {
+      pending += Math.min(0.25, elapsed);
+      while (pending >= step - 1e-9) { tick(step); pending -= step; }
+    };
+  };
+
   SS.step = function (run, input, dt) {
     if (run.over) return;
     run.time += dt;
